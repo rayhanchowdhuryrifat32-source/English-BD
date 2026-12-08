@@ -1,0 +1,6 @@
+{
+  "name": "BoloEnglish BD - IELTS & Spoken English Mastery",
+  "description": "Comprehensive, interactive, and beginner-friendly IELTS and Spoken English learning platform for Bangladeshi and Sylheti learners with instant audio pronunciation, Bangla translations, speech practice, and digital bookshelf.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

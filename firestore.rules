@@ -1,0 +1,367 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Connection health check endpoint (non-PII)
+    match /test/{docId} {
+      allow get: if isValidId(docId);
+      allow list, write: if false;
+    }
+
+    // Core helper primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'rayhanchowdhuryrifat32@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'email', 'currentLevel', 'streakDays',
+          'totalPoints', 'subscriptionTier', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'learningGoal', 'currentLevel',
+          'streakDays', 'totalPoints', 'lastActiveDate', 'completedLessonIds',
+          'learnedWordIds', 'recentlyViewedIds', 'subscriptionTier',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        (!('learningGoal' in data) || (data.learningGoal is string && data.learningGoal.size() <= 120)) &&
+        data.currentLevel is int && data.currentLevel >= 1 && data.currentLevel <= 6 &&
+        data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 10000 &&
+        data.totalPoints is int && data.totalPoints >= 0 && data.totalPoints <= 10000000 &&
+        (!('lastActiveDate' in data) || (data.lastActiveDate is string && data.lastActiveDate.size() <= 20)) &&
+        (!('completedLessonIds' in data) || (data.completedLessonIds is list && data.completedLessonIds.size() <= 500 && (data.completedLessonIds.size() == 0 || data.completedLessonIds[0] is string))) &&
+        (!('learnedWordIds' in data) || (data.learnedWordIds is list && data.learnedWordIds.size() <= 2000 && (data.learnedWordIds.size() == 0 || data.learnedWordIds[0] is string))) &&
+        (!('recentlyViewedIds' in data) || (data.recentlyViewedIds is list && data.recentlyViewedIds.size() <= 30 && (data.recentlyViewedIds.size() == 0 || data.recentlyViewedIds[0] is string))) &&
+        data.subscriptionTier is string && data.subscriptionTier in ['free', 'premium'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidBookmark(data) {
+      return data.keys().hasAll(['uid', 'itemType', 'titleEn', 'meaningBn', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'itemType', 'titleEn', 'meaningBn', 'pronunciationBn', 'sourceRef', 'folderId', 'createdAt']) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.itemType is string && data.itemType in ['word', 'sentence', 'lesson', 'grammar'] &&
+        data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 300 &&
+        data.meaningBn is string && data.meaningBn.size() >= 1 && data.meaningBn.size() <= 400 &&
+        (!('pronunciationBn' in data) || (data.pronunciationBn is string && data.pronunciationBn.size() <= 300)) &&
+        (!('sourceRef' in data) || (data.sourceRef is string && data.sourceRef.size() <= 120)) &&
+        (!('folderId' in data) || (data.folderId is string && data.folderId.size() <= 128 && (data.folderId.size() == 0 || isValidId(data.folderId)))) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidVocabFolder(data) {
+      return data.keys().hasAll(['uid', 'name', 'color', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'name', 'color', 'createdAt', 'updatedAt']) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+        data.color is string && data.color in ['blue', 'sky', 'emerald', 'amber', 'indigo'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidQuizResult(data) {
+      return data.keys().hasAll(['uid', 'quizTitleBn', 'quizType', 'score', 'total', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'quizTitleBn', 'quizType', 'score', 'total', 'createdAt']) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.quizTitleBn is string && data.quizTitleBn.size() >= 1 && data.quizTitleBn.size() <= 160 &&
+        data.quizType is string && data.quizType in ['daily', 'weekly', 'vocabulary', 'grammar', 'translation', 'sentence', 'listening', 'reading'] &&
+        data.score is int && data.score >= 0 && data.score <= 200 &&
+        data.total is int && data.total >= 1 && data.total <= 200 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidTranslationHistory(data) {
+      return data.keys().hasAll(['uid', 'direction', 'sourceText', 'translatedText', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'direction', 'sourceText', 'translatedText', 'pronunciationBn', 'createdAt']) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.direction is string && data.direction in ['bn_to_en', 'en_to_bn'] &&
+        data.sourceText is string && data.sourceText.size() >= 1 && data.sourceText.size() <= 1000 &&
+        data.translatedText is string && data.translatedText.size() >= 1 && data.translatedText.size() <= 1500 &&
+        (!('pronunciationBn' in data) || (data.pronunciationBn is string && data.pronunciationBn.size() <= 1500)) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSpeakingSession(data) {
+      return data.keys().hasAll(['uid', 'scenario', 'mode', 'userTranscript', 'aiReply', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'scenario', 'mode', 'userTranscript', 'aiReply', 'createdAt']) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.scenario is string && data.scenario.size() >= 1 && data.scenario.size() <= 160 &&
+        data.mode is string && data.mode in ['beginner', 'advanced'] &&
+        data.userTranscript is string && data.userTranscript.size() >= 1 && data.userTranscript.size() <= 2000 &&
+        data.aiReply is string && data.aiReply.size() >= 1 && data.aiReply.size() <= 2000 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidFeedback(data) {
+      return data.keys().hasAll(['uid', 'userName', 'category', 'message', 'status', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'userName', 'category', 'message', 'status', 'createdAt']) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 120 &&
+        data.category is string && data.category in ['suggestion', 'bug', 'content', 'other'] &&
+        data.message is string && data.message.size() >= 3 && data.message.size() <= 1200 &&
+        data.status is string && data.status in ['open', 'reviewed', 'resolved'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAdminRole(data) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'grantedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'role', 'grantedAt']) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        data.role is string && data.role in ['admin', 'super_admin'] &&
+        data.grantedAt is timestamp;
+    }
+
+    function isValidCmsDoc(data) {
+      return data.keys().hasAll(['published', 'updatedAt']) &&
+        data.published is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll(['siteName', 'translationEnabled', 'aiTeacherEnabled', 'freeAccessMode', 'updatedAt']) &&
+        data.keys().hasOnly(['siteName', 'taglineBn', 'translationEnabled', 'aiTeacherEnabled', 'freeAccessMode', 'premiumPreviewEnabled', 'updatedAt']) &&
+        data.siteName is string && data.siteName.size() >= 1 && data.siteName.size() <= 80 &&
+        (!('taglineBn' in data) || (data.taglineBn is string && data.taglineBn.size() <= 180)) &&
+        data.translationEnabled is bool &&
+        data.aiTeacherEnabled is bool &&
+        data.freeAccessMode is bool &&
+        (!('premiumPreviewEnabled' in data) || data.premiumPreviewEnabled is bool) &&
+        data.updatedAt is timestamp;
+    }
+
+    // 1. User profiles (PII strictly restricted to owner or admin)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().subscriptionTier == 'free' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            isOwner(userId) &&
+            incoming().subscriptionTier == existing().subscriptionTier &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'learningGoal', 'currentLevel', 'streakDays',
+              'totalPoints', 'lastActiveDate', 'completedLessonIds',
+              'learnedWordIds', 'recentlyViewedIds', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+
+      match /bookmarks/{bookmarkId} {
+        allow get: if isValidId(userId) && isValidId(bookmarkId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && ((isVerifiedUser() && resource.data.uid == request.auth.uid && userId == request.auth.uid) || isAdmin());
+        allow create: if isValidId(userId) && isValidId(bookmarkId) &&
+          isOwner(userId) &&
+          isValidBookmark(incoming()) &&
+          incoming().uid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          (!('folderId' in incoming()) || incoming().folderId.size() == 0 || exists(/databases/$(database)/documents/users/$(userId)/vocab_folders/$(incoming().folderId)));
+        allow update: if isValidId(userId) && isValidId(bookmarkId) &&
+          isValidBookmark(incoming()) &&
+          incoming().uid == existing().uid &&
+          incoming().createdAt == existing().createdAt &&
+          (
+            isAdmin() ||
+            (
+              isOwner(userId) &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['folderId']) &&
+              (
+                incoming().folderId.size() == 0 ||
+                exists(/databases/$(database)/documents/users/$(userId)/vocab_folders/$(incoming().folderId))
+              )
+            )
+          );
+        allow delete: if isValidId(userId) && isValidId(bookmarkId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /vocab_folders/{folderId} {
+        allow get: if isValidId(userId) && isValidId(folderId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && ((isVerifiedUser() && resource.data.uid == request.auth.uid && userId == request.auth.uid) || isAdmin());
+        allow create: if isValidId(userId) && isValidId(folderId) &&
+          isOwner(userId) &&
+          isValidVocabFolder(incoming()) &&
+          incoming().uid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isValidId(userId) && isValidId(folderId) &&
+          isValidVocabFolder(incoming()) &&
+          incoming().uid == existing().uid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (
+            isAdmin() ||
+            (
+              isOwner(userId) &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['name', 'color', 'updatedAt'])
+            )
+          );
+        allow delete: if isValidId(userId) && isValidId(folderId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /quiz_results/{resultId} {
+        allow get: if isValidId(userId) && isValidId(resultId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && ((isVerifiedUser() && resource.data.uid == request.auth.uid && userId == request.auth.uid) || isAdmin());
+        allow create: if isValidId(userId) && isValidId(resultId) &&
+          isOwner(userId) &&
+          isValidQuizResult(incoming()) &&
+          incoming().uid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+        allow delete: if isValidId(userId) && isValidId(resultId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /translation_history/{entryId} {
+        allow get: if isValidId(userId) && isValidId(entryId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && ((isVerifiedUser() && resource.data.uid == request.auth.uid && userId == request.auth.uid) || isAdmin());
+        allow create: if isValidId(userId) && isValidId(entryId) &&
+          isOwner(userId) &&
+          isValidTranslationHistory(incoming()) &&
+          incoming().uid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+        allow delete: if isValidId(userId) && isValidId(entryId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /speaking_sessions/{sessionId} {
+        allow get: if isValidId(userId) && isValidId(sessionId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && ((isVerifiedUser() && resource.data.uid == request.auth.uid && userId == request.auth.uid) || isAdmin());
+        allow create: if isValidId(userId) && isValidId(sessionId) &&
+          isOwner(userId) &&
+          isValidSpeakingSession(incoming()) &&
+          incoming().uid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+        allow delete: if isValidId(userId) && isValidId(sessionId) && (isOwner(userId) || isAdmin());
+      }
+    }
+
+    // 2. Admin role directory
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isValidId(userId) && isAdmin() && isValidAdminRole(incoming()) && incoming().grantedAt == request.time;
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // 3. Learner feedback submissions
+    match /feedback/{feedbackId} {
+      allow get: if isValidId(feedbackId) && ((isVerifiedUser() && existing().uid == request.auth.uid) || isAdmin());
+      allow list: if (isVerifiedUser() && resource.data.uid == request.auth.uid) || isAdmin();
+      allow create: if isValidId(feedbackId) &&
+        isVerifiedUser() &&
+        isValidFeedback(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().status == 'open' &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(feedbackId) &&
+        isAdmin() &&
+        isValidFeedback(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isValidId(feedbackId) && isAdmin();
+    }
+
+    // 4. Public Educational CMS Collections (Readable publicly if published, Admin writable)
+    match /courses/{docId} {
+      allow get: if isValidId(docId) && (existing().published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create, update: if isValidId(docId) && isAdmin() && isValidCmsDoc(incoming()) && incoming().updatedAt == request.time;
+      allow delete: if isValidId(docId) && isAdmin();
+    }
+
+    match /lessons/{docId} {
+      allow get: if isValidId(docId) && (existing().published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create, update: if isValidId(docId) && isAdmin() && isValidCmsDoc(incoming()) && incoming().updatedAt == request.time;
+      allow delete: if isValidId(docId) && isAdmin();
+    }
+
+    match /vocabulary/{docId} {
+      allow get: if isValidId(docId) && (existing().published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create, update: if isValidId(docId) && isAdmin() && isValidCmsDoc(incoming()) && incoming().updatedAt == request.time;
+      allow delete: if isValidId(docId) && isAdmin();
+    }
+
+    match /grammar_topics/{docId} {
+      allow get: if isValidId(docId) && (existing().published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create, update: if isValidId(docId) && isAdmin() && isValidCmsDoc(incoming()) && incoming().updatedAt == request.time;
+      allow delete: if isValidId(docId) && isAdmin();
+    }
+
+    match /conversations/{docId} {
+      allow get: if isValidId(docId) && (existing().published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create, update: if isValidId(docId) && isAdmin() && isValidCmsDoc(incoming()) && incoming().updatedAt == request.time;
+      allow delete: if isValidId(docId) && isAdmin();
+    }
+
+    match /quizzes/{docId} {
+      allow get: if isValidId(docId) && (existing().published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create, update: if isValidId(docId) && isAdmin() && isValidCmsDoc(incoming()) && incoming().updatedAt == request.time;
+      allow delete: if isValidId(docId) && isAdmin();
+    }
+
+    // 5. Public non-PII platform settings
+    match /site_settings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if true;
+      allow create, update: if isValidId(settingId) && isAdmin() && isValidSiteSettings(incoming()) && incoming().updatedAt == request.time;
+      allow delete: if isValidId(settingId) && isAdmin();
+    }
+  }
+}

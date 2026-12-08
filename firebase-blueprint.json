@@ -1,0 +1,294 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Student profile, learning streak, completed lesson tracking, and preference settings.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "learningGoal": { "type": "string", "maxLength": 120 },
+        "currentLevel": { "type": "integer" },
+        "streakDays": { "type": "integer" },
+        "totalPoints": { "type": "integer" },
+        "lastActiveDate": { "type": "string", "maxLength": 20 },
+        "completedLessonIds": { "type": "array" },
+        "learnedWordIds": { "type": "array" },
+        "recentlyViewedIds": { "type": "array" },
+        "subscriptionTier": { "type": "string", "enum": ["free", "premium"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "currentLevel", "streakDays", "totalPoints", "subscriptionTier", "createdAt", "updatedAt"]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Granted administrator access record.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "role": { "type": "string", "enum": ["admin", "super_admin"] },
+        "grantedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role", "grantedAt"]
+    },
+    "Bookmark": {
+      "title": "Bookmark",
+      "description": "User saved English word, sentence, or lesson bookmark.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "itemType": { "type": "string", "enum": ["word", "sentence", "lesson", "grammar"] },
+        "titleEn": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "meaningBn": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "pronunciationBn": { "type": "string", "maxLength": 300 },
+        "sourceRef": { "type": "string", "maxLength": 120 },
+        "folderId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "itemType", "titleEn", "meaningBn", "createdAt"]
+    },
+    "VocabFolder": {
+      "title": "VocabFolder",
+      "description": "Custom vocabulary folder created by a student to organize bookmarked words.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "color": { "type": "string", "enum": ["blue", "sky", "emerald", "amber", "indigo"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "color", "createdAt", "updatedAt"]
+    },
+    "QuizResult": {
+      "title": "QuizResult",
+      "description": "Completed quiz or exam score record for a student.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "quizTitleBn": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "quizType": { "type": "string", "enum": ["daily", "weekly", "vocabulary", "grammar", "translation", "sentence", "listening", "reading"] },
+        "score": { "type": "integer" },
+        "total": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "quizTitleBn", "quizType", "score", "total", "createdAt"]
+    },
+    "TranslationHistory": {
+      "title": "TranslationHistory",
+      "description": "Saved Bengali-English or English-Bengali translation record.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "direction": { "type": "string", "enum": ["bn_to_en", "en_to_bn"] },
+        "sourceText": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "translatedText": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "pronunciationBn": { "type": "string", "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "direction", "sourceText", "translatedText", "createdAt"]
+    },
+    "SpeakingSession": {
+      "title": "SpeakingSession",
+      "description": "AI speaking practice session transcript and constructive feedback.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "scenario": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "mode": { "type": "string", "enum": ["beginner", "advanced"] },
+        "userTranscript": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "aiReply": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "scenario", "mode", "userTranscript", "aiReply", "createdAt"]
+    },
+    "FeedbackSubmission": {
+      "title": "FeedbackSubmission",
+      "description": "Learner feedback or support message managed by admins.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": { "type": "string", "enum": ["suggestion", "bug", "content", "other"] },
+        "message": { "type": "string", "minLength": 3, "maxLength": 1200 },
+        "status": { "type": "string", "enum": ["open", "reviewed", "resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "userName", "category", "message", "status", "createdAt"]
+    },
+    "Course": {
+      "title": "Course",
+      "description": "Structured course level managed by admins.",
+      "type": "object",
+      "properties": {
+        "levelNumber": { "type": "integer" },
+        "titleBn": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "titleEn": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "descriptionBn": { "type": "string", "maxLength": 600 },
+        "accessTier": { "type": "string", "enum": ["free", "premium"] },
+        "published": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["levelNumber", "titleBn", "titleEn", "accessTier", "published", "updatedAt"]
+    },
+    "Lesson": {
+      "title": "Lesson",
+      "description": "Lesson belonging to a course level with Bengali explanations and audio content.",
+      "type": "object",
+      "properties": {
+        "levelNumber": { "type": "integer" },
+        "orderIndex": { "type": "integer" },
+        "titleBn": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "titleEn": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "summaryBn": { "type": "string", "maxLength": 600 },
+        "englishContent": { "type": "string", "minLength": 1, "maxLength": 3000 },
+        "banglaPronunciation": { "type": "string", "maxLength": 1500 },
+        "banglaMeaning": { "type": "string", "maxLength": 1500 },
+        "explanationBn": { "type": "string", "maxLength": 2500 },
+        "accessTier": { "type": "string", "enum": ["free", "premium"] },
+        "published": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["levelNumber", "orderIndex", "titleBn", "titleEn", "englishContent", "accessTier", "published", "updatedAt"]
+    },
+    "VocabularyEntry": {
+      "title": "VocabularyEntry",
+      "description": "Dictionary word entry managed by admins.",
+      "type": "object",
+      "properties": {
+        "word": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "meaningBn": { "type": "string", "minLength": 1, "maxLength": 250 },
+        "pronunciationBn": { "type": "string", "maxLength": 200 },
+        "ipa": { "type": "string", "maxLength": 120 },
+        "partOfSpeech": { "type": "string", "maxLength": 60 },
+        "category": { "type": "string", "maxLength": 80 },
+        "exampleEn": { "type": "string", "maxLength": 400 },
+        "exampleBn": { "type": "string", "maxLength": 500 },
+        "published": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["word", "meaningBn", "category", "published", "updatedAt"]
+    },
+    "GrammarTopicEntry": {
+      "title": "GrammarTopicEntry",
+      "description": "Grammar topic lesson managed by admins.",
+      "type": "object",
+      "properties": {
+        "titleBn": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "titleEn": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "summaryBn": { "type": "string", "maxLength": 500 },
+        "explanationBn": { "type": "string", "maxLength": 4000 },
+        "published": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["titleBn", "titleEn", "explanationBn", "published", "updatedAt"]
+    },
+    "ConversationEntry": {
+      "title": "ConversationEntry",
+      "description": "Spoken English or English Abroad dialogue lesson.",
+      "type": "object",
+      "properties": {
+        "category": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "isAbroad": { "type": "boolean" },
+        "titleBn": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "titleEn": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "published": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["category", "isAbroad", "titleBn", "titleEn", "published", "updatedAt"]
+    },
+    "QuizDefinition": {
+      "title": "QuizDefinition",
+      "description": "Published quiz set managed by admins.",
+      "type": "object",
+      "properties": {
+        "titleBn": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "quizType": { "type": "string", "maxLength": 60 },
+        "levelNumber": { "type": "integer" },
+        "published": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["titleBn", "quizType", "levelNumber", "published", "updatedAt"]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Platform-wide configuration for English BD.",
+      "type": "object",
+      "properties": {
+        "siteName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "taglineBn": { "type": "string", "maxLength": 180 },
+        "translationEnabled": { "type": "boolean" },
+        "aiTeacherEnabled": { "type": "boolean" },
+        "freeAccessMode": { "type": "boolean" },
+        "premiumPreviewEnabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["siteName", "translationEnabled", "aiTeacherEnabled", "freeAccessMode", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private student profile and progress metrics isolated to owner or admin."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Administrator role lookup documents."
+    },
+    "/users/{userId}/bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "#/entities/Bookmark" },
+      "description": "Student saved favorite words and lessons, optionally organized into folders."
+    },
+    "/users/{userId}/vocab_folders/{folderId}": {
+      "schema": { "$ref": "#/entities/VocabFolder" },
+      "description": "Student custom vocabulary folders for organizing bookmarked words."
+    },
+    "/users/{userId}/quiz_results/{resultId}": {
+      "schema": { "$ref": "#/entities/QuizResult" },
+      "description": "Student completed quiz and exam results."
+    },
+    "/users/{userId}/translation_history/{entryId}": {
+      "schema": { "$ref": "#/entities/TranslationHistory" },
+      "description": "Logged-in student translation history."
+    },
+    "/users/{userId}/speaking_sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/SpeakingSession" },
+      "description": "Logged-in student AI speaking practice history."
+    },
+    "/feedback/{feedbackId}": {
+      "schema": { "$ref": "#/entities/FeedbackSubmission" },
+      "description": "Learner feedback submissions reviewed by admins."
+    },
+    "/courses/{courseId}": {
+      "schema": { "$ref": "#/entities/Course" },
+      "description": "Publicly readable published courses, admin writable."
+    },
+    "/lessons/{lessonId}": {
+      "schema": { "$ref": "#/entities/Lesson" },
+      "description": "Publicly readable published lessons, admin writable."
+    },
+    "/vocabulary/{vocabId}": {
+      "schema": { "$ref": "#/entities/VocabularyEntry" },
+      "description": "Publicly readable published vocabulary items, admin writable."
+    },
+    "/grammar_topics/{topicId}": {
+      "schema": { "$ref": "#/entities/GrammarTopicEntry" },
+      "description": "Publicly readable published grammar topics, admin writable."
+    },
+    "/conversations/{convId}": {
+      "schema": { "$ref": "#/entities/ConversationEntry" },
+      "description": "Publicly readable published conversation lessons, admin writable."
+    },
+    "/quizzes/{quizId}": {
+      "schema": { "$ref": "#/entities/QuizDefinition" },
+      "description": "Publicly readable published quizzes, admin writable."
+    },
+    "/site_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Non-PII platform configuration readable by app, writable only by admins."
+    }
+  }
+}
